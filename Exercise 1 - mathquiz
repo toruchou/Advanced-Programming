@@ -1,0 +1,181 @@
+import random
+import time
+
+# Pick difficulty
+def choose_level():
+    print("SELECT DIFFICULTY")
+    print("1. Easy")
+    print("2. Medium")
+    print("3. Hard")
+
+    while True:
+        try:
+            lvl = int(input("Pick a level (1–3): "))
+            if lvl in (1, 2, 3):
+                return lvl
+            else:
+                print("Only 1, 2, or 3 allowed.")
+        except:
+            print("Enter a valid number.")
+
+# Choose operation mode
+def choose_operation_mode():
+    print("\nOPERATION MODE")
+    print("1. Addition only")
+    print("2. Subtraction only")
+    print("3. Mixed (+ and -)")
+
+    while True:
+        try:
+            mode = int(input("Choose mode (1–3): "))
+            if mode in (1, 2, 3):
+                return mode
+        except:
+            pass
+        print("Invalid choice.")
+
+# Enable or disable timer display
+def choose_timer():
+    while True:
+        t = input("\nShow time taken per question? (y/n): ").lower()
+        if t in ("y", "n"):
+            return t == "y"
+        print("Type y or n.")
+
+# Give random numbers based on chosen level
+def make_number(lvl):
+    if lvl == 1:
+        return random.randint(1, 9)
+    elif lvl == 2:
+        return random.randint(10, 99)
+    else:
+        return random.randint(1000, 9999)
+
+# Pick + or - depending on mode
+def get_operation(mode):
+    if mode == 1:
+        return "+"
+    elif mode == 2:
+        return "-"
+    else:
+        return random.choice(["+", "-"])
+
+# Ask the actual math problem
+def ask(num_a, num_b, symbol):
+    print()
+    print(f"{num_a} {symbol} {num_b} = ", end="")
+    while True:
+        try:
+            return int(input())
+        except:
+            print("Numbers only.")
+            print(f"{num_a} {symbol} {num_b} = ", end="")
+
+# Reaction messages
+correct_msgs = [
+    "Nice!",
+    "Clean!",
+    "Good job!",
+    "You're killing it!",
+]
+
+wrong_msgs = [
+    "Nope!",
+    "Not quite.",
+    "Try again!",
+    "Close but not it.",
+]
+
+# Check correctness + scoring
+def evaluate(given, correct, trial):
+    if given == correct:
+        print(random.choice(correct_msgs))
+        return 10 if trial == 1 else 5
+    else:
+        print(random.choice(wrong_msgs))
+        return 0
+
+# End-of-quiz score summary
+def show_summary(score, right_count, streak_record):
+    print("\nQUIZ DONE!")
+    print(f"Score: {score}/100")
+    print(f"Correct answers: {right_count}/10")
+    print(f"Longest streak: {streak_record}")
+
+    if score >= 90:
+        grade = "A+"
+    elif score >= 80:
+        grade = "A"
+    elif score >= 70:
+        grade = "B"
+    elif score >= 60:
+        grade = "C"
+    elif score >= 50:
+        grade = "D"
+    else:
+        grade = "F"
+
+    print("Grade:", grade)
+    print()
+
+# Run one quiz session
+def run_quiz():
+    level = choose_level()
+    op_mode = choose_operation_mode()
+    timer_on = choose_timer()
+
+    total = 0
+    correct_answers = 0
+    streak = 0
+    best_streak = 0
+
+    for q in range(1, 11):
+        a = make_number(level)
+        b = make_number(level)
+        op = get_operation(op_mode)
+
+        # avoid negative numbers on subtraction
+        if op == "-" and a < b:
+            a, b = b, a
+
+        correct = a + b if op == "+" else a - b
+
+        print(f"\nQuestion {q}:")
+        
+        start = time.time()
+        attempt = 1
+        ans = ask(a, b, op)
+        elapsed = time.time() - start
+
+        points = evaluate(ans, correct, attempt)
+
+        if points == 0 and ans != correct:
+            attempt = 2
+            ans = ask(a, b, op)
+            points = evaluate(ans, correct, attempt)
+
+        if ans == correct:
+            correct_answers += 1
+            streak += 1
+            best_streak = max(best_streak, streak)
+        else:
+            streak = 0
+
+        if timer_on:
+            print(f"Time taken: {elapsed:.2f} seconds")
+
+        total += points
+
+    show_summary(total, correct_answers, best_streak)
+
+# Main loop
+def main():
+    print("Welcome to the Math Quiz!")
+    while True:
+        run_quiz()
+        cont = input("Play again? (y/n): ").lower()
+        if cont != "y":
+            print("Goodbye!")
+            break
+
+main()
